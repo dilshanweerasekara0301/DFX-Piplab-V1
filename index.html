@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DFX PipLab — Forex Risk & Growth Workspace</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+:root{
+  --bg:#070709; --card:rgba(18,17,20,0.90); --card2:rgba(24,23,28,0.92);
+  --line:#1f2937; --line2:#2b3442;
+  --txt:#f8fafc; --txt2:#e2e8f0; --muted:#94a3b8;
+  --red:#ef4444; --red-dim:rgba(239,68,68,0.12); --red-line:rgba(239,68,68,0.35);
+  --green:#22c55e; --green-dim:rgba(34,197,94,0.12);
+  --amber:#f59e0b; --amber-dim:rgba(245,158,11,0.12);
+  --blue:#3b82f6; --blue-dim:rgba(59,130,246,0.12);
+  --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg); color:var(--txt);
+  font-family:'Inter',system-ui,sans-serif;
+  min-height:100vh; position:relative;
+  background-image:
+    linear-gradient(rgba(148,163,184,0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148,163,184,0.035) 1px, transparent 1px);
+  background-size:44px 44px;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(ellipse 60% 40% at 80% -5%, rgba(239,68,68,0.07), transparent 60%),
+    radial-gradient(ellipse 50% 35% at 10% 100%, rgba(59,130,246,0.05), transparent 60%);
+}
+.trend-bg{position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0.5}
+.wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:0 16px 80px}
+
+/* ---------- Header ---------- */
+header{
+  position:sticky; top:0; z-index:50;
+  background:rgba(7,7,9,0.88); backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.header-inner{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-name{font-weight:800;font-size:17px;letter-spacing:0.3px;white-space:nowrap}
+.brand-name span{color:var(--red)}
+.brand-sub{display:block;font-size:9.5px;color:var(--muted);font-weight:500;letter-spacing:1.6px;text-transform:uppercase}
+.menu-btn{
+  display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line2);
+  color:var(--txt2);padding:8px 14px;border-radius:9px;cursor:pointer;font-size:12.5px;font-weight:600;
+  font-family:'Inter',sans-serif;transition:.18s;
+}
+.menu-btn:hover{border-color:var(--red);color:#fff;background:var(--red-dim)}
+.badge-live{
+  display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;
+  background:var(--red-dim);border:1px solid var(--red-line);
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:var(--red);letter-spacing:1px;
+}
+.badge-live .dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red)}
+
+/* ---------- Tabs ---------- */
+.tabs{display:flex;gap:6px;max-width:1240px;margin:0 auto;padding:0 16px 10px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex:0 0 auto;padding:8px 14px;border-radius:9px;font-size:12px;font-weight:600;
+  color:var(--muted);cursor:pointer;border:1px solid transparent;background:transparent;
+  font-family:'Inter',sans-serif;white-space:nowrap;transition:.18s;display:flex;align-items:center;gap:6px;
+}
+.tab svg{width:13px;height:13px;flex:0 0 auto}
+.tab:hover{color:var(--txt2);background:rgba(255,255,255,0.04)}
+.tab.active{color:#fff;background:var(--red-dim);border-color:var(--red-line)}
+
+/* ---------- Main menu overlay ---------- */
+.menu-overlay{
+  position:fixed;inset:0;z-index:100;background:rgba(7,7,9,0.92);backdrop-filter:blur(10px);
+  display:none;overflow-y:auto;padding:40px 20px;
+}
+.menu-overlay.open{display:block}
+.menu-close{
+  position:absolute;top:18px;right:22px;background:var(--card);border:1px solid var(--line2);
+  color:var(--txt2);width:38px;height:38px;border-radius:10px;cursor:pointer;font-size:18px;
+}
+.menu-grid{max-width:960px;margin:50px auto 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.menu-tile{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px 18px;cursor:pointer;transition:.2s;text-align:left;
+}
+.menu-tile:hover{border-color:var(--red-line);transform:translateY(-3px);background:var(--red-dim)}
+.menu-tile .mt-num{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--red);font-weight:700}
+.menu-tile h3{font-size:14.5px;margin:8px 0 6px;color:#fff}
+.menu-tile p{font-size:11.5px;color:var(--muted);line-height:1.5}
+.menu-tile svg{width:22px;height:22px;color:var(--red);margin-top:10px}
+
+/* ---------- Layout / cards ---------- */
+main{padding-top:26px}
+.tabpanel{display:none;animation:fadeIn .3s ease}
+.tabpanel.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.panel-title{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.panel-title h2{font-size:21px;font-weight:800;letter-spacing:0.2px}
+.panel-title .pt-icon{width:36px;height:36px;border-radius:10px;background:var(--red-dim);border:1px solid var(--red-line);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.panel-title .pt-icon svg{width:18px;height:18px;color:var(--red)}
+.panel-desc{color:var(--muted);font-size:12.5px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;backdrop-filter:blur(8px);
+}
+.card h4{font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card h4::after{content:"";flex:1;height:1px;background:var(--line)}
+.col-4{grid-column:span 4}.col-5{grid-column:span 5}.col-6{grid-column:span 6}.col-7{grid-column:span 7}.col-8{grid-column:span 8}.col-12{grid-column:span 12}
+
+/* ---------- Form elements ---------- */
+.field{margin-bottom:13px}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px;letter-spacing:0.5px;text-transform:uppercase}
+.inp,select.inp{
+  width:100%;background:var(--card2);border:1px solid var(--line2);color:var(--txt);
+  padding:10px 12px;border-radius:9px;font-size:14px;font-family:'JetBrains Mono',monospace;
+  outline:none;transition:.15s;
+}
+.inp:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(239,68,68,0.15)}
+select.inp{cursor:pointer}
+.presets{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.preset-btn{
+  background:rgba(255,255,255,0.04);border:1px solid var(--line2);color:var(--muted);
+  font-size:11px;padding:4px 9px;border-radius:6px;cursor:pointer;font-family:'JetBrains Mono',monospace;
+  transition:.15s;
+}
+.preset-btn:hover{border-color:var(--red-line);color:#fff;background:var(--red-dim)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  background:var(--red);color:#fff;border:none;padding:11px 18px;border-radius:9px;
+  font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:.18s;letter-spacing:0.3px;
+}
+.btn:hover{background:#dc2626;box-shadow:0 4px 18px rgba(239,68,68,0.35)}
+.btn-ghost{
+  background:transparent;border:1px solid var(--line2);color:var(--txt2);
+  padding:10px 16px;border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:.15s;
+}
+.btn-ghost:hover{border-color:var(--red-line);color:#fff;background:var(--red-dim)}
+.btn-sm{padding:7px 12px;font-size:11.5px;border-radius:7px}
+.btn-green{background:var(--green)}.btn-green:hover{background:#16a34a;box-shadow:0 4px 18px rgba(34,197,94,0.3)}
+.btn-blue{background:var(--blue)}.btn-blue:hover{background:#2563eb;box-shadow:0 4px 18px rgba(59,130,246,0.3)}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line2);border-radius:9px;overflow:hidden}
+.seg button{
+  flex:1;background:transparent;border:none;color:var(--muted);padding:9px 6px;cursor:pointer;
+  font-size:12px;font-weight:700;font-family:'Inter',sans-serif;transition:.15s;
+}
+.seg button.on{background:var(--red);color:#fff}
+
+/* ---------- Outputs ---------- */
+.out-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line);gap:8px}
+.out-row:last-child{border-bottom:none}
+.out-row .ol{font-size:11.5px;color:var(--muted);font-weight:500}
+.out-row .ov{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:#fff;text-align:right;word-break:break-all}
+.out-row .ov.red{color:var(--red)}.out-row .ov.green{color:var(--green)}.out-row .ov.amber{color:var(--amber)}.out-row .ov.big{font-size:20px}
+.hero-out{
+  background:linear-gradient(135deg,var(--red-dim),rgba(239,68,68,0.03));
+  border:1px solid var(--red-line);border-radius:11px;padding:16px;text-align:center;margin-bottom:12px;
+}
+.hero-out .hl{font-size:10.5px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;font-weight:700}
+.hero-out .hv{font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;color:#fff;margin-top:5px}
+.hero-out .hs{font-size:11px;color:var(--muted);margin-top:4px;font-family:'JetBrains Mono',monospace}
+.copy-mini{
+  background:transparent;border:1px solid var(--line2);color:var(--muted);border-radius:6px;
+  width:26px;height:26px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;transition:.15s;
+}
+.copy-mini:hover{border-color:var(--red-line);color:var(--red)}
+.copy-mini svg{width:12px;height:12px}
+.quality-badge{
+  display:inline-block;padding:4px 13px;border-radius:99px;font-size:11px;font-weight:800;
+  letter-spacing:1.2px;text-transform:uppercase;
+}
+.q-excellent{background:var(--green-dim);color:var(--green);border:1px solid rgba(34,197,94,0.4)}
+.q-good{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(59,130,246,0.4)}
+.q-marginal{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,158,11,0.4)}
+.q-poor{background:var(--red-dim);color:var(--red);border:1px solid var(--red-line)}
+
+/* ---------- R:R bar ---------- */
+.rr-bar{display:flex;height:34px;border-radius:9px;overflow:hidden;margin:10px 0 6px;border:1px solid var(--line2)}
+.rr-risk{background:linear-gradient(90deg,#7f1d1d,var(--red));display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;min-width:52px;transition:width .4s}
+.rr-reward{background:linear-gradient(90deg,#14532d,var(--green));display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;min-width:52px;transition:width .4s}
+
+/* ---------- Tables ---------- */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:11px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{
+  background:var(--card2);color:var(--muted);font-size:10.5px;letter-spacing:1px;text-transform:uppercase;
+  font-weight:700;padding:10px 12px;text-align:right;border-bottom:1px solid var(--line2);white-space:nowrap;
+}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 12px;border-bottom:1px solid var(--line);font-family:'JetBrains Mono',monospace;color:var(--txt2);text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:rgba(255,255,255,0.025)}
+td.pos{color:var(--green)}td.neg{color:var(--red)}
+
+/* ---------- Alerts ---------- */
+.alert{border-radius:11px;padding:14px 16px;font-size:12.5px;line-height:1.55;display:flex;gap:11px;align-items:flex-start;margin-bottom:14px;border:1px solid}
+.alert svg{width:17px;height:17px;flex:0 0 auto;margin-top:1px}
+.alert-red{background:var(--red-dim);border-color:var(--red-line);color:#fca5a5}
+.alert-red svg{color:var(--red)}
+.alert-green{background:var(--green-dim);border-color:rgba(34,197,94,0.35);color:#86efac}
+.alert-green svg{color:var(--green)}
+.alert-amber{background:var(--amber-dim);border-color:rgba(245,158,11,0.35);color:#fcd34d}
+.alert-amber svg{color:var(--amber)}
+.alert b{color:#fff}
+
+/* ---------- News ---------- */
+.news-card{
+  background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px 15px;
+  display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-bottom:9px;transition:.15s;
+}
+.news-card:hover{border-color:var(--red-line)}
+.nc-time{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--red);font-weight:700;min-width:118px}
+.nc-cur{
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:800;padding:4px 9px;border-radius:6px;min-width:44px;text-align:center;
+}
+.cur-USD{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(59,130,246,0.4)}
+.cur-CAD{background:var(--red-dim);color:var(--red);border:1px solid var(--red-line)}
+.cur-JPY{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,158,11,0.4)}
+.nc-name{font-size:13px;font-weight:600;color:#fff;flex:1;min-width:150px}
+.nc-forecast{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+.impact-hi{font-size:9.5px;font-weight:800;letter-spacing:1px;color:var(--red);border:1px solid var(--red-line);border-radius:5px;padding:2px 7px;background:var(--red-dim)}
+.bias-card{border-radius:var(--radius);padding:16px;border:1px solid var(--line);background:var(--card)}
+.bias-card .bc-cur{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:800;color:var(--muted);letter-spacing:1.5px}
+.bias-card .bc-val{font-size:19px;font-weight:800;margin:7px 0 5px}
+.bias-card .bc-sub{font-size:11px;color:var(--muted);line-height:1.5}
+.b-bullish{color:var(--green)}.b-bearish{color:var(--red)}.b-neutral{color:var(--muted)}
+
+/* ---------- Signal analyzer ---------- */
+.signal-display{
+  text-align:center;padding:36px 20px;border-radius:var(--radius);
+  border:1px dashed var(--line2);background:var(--card);
+}
+.signal-display .sd-main{font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:800;letter-spacing:2px}
+.sig-BULLISH{color:var(--green)}.sig-BEARISH{color:var(--red)}.sig-CHOP,.sig-NONE{color:var(--muted)}
+.ticker{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted)}
+.ticker b{color:#fff;font-size:15px}
+
+/* ---------- Tracker ---------- */
+.log-entry{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:12px}
+.log-entry .le-day{font-family:'JetBrains Mono',monospace;color:var(--muted);min-width:90px}
+.log-entry .le-amt{margin-left:auto;font-family:'JetBrains Mono',monospace;font-weight:700}
+.progress-track{height:12px;background:var(--card2);border-radius:99px;overflow:hidden;border:1px solid var(--line2);margin:6px 0}
+.progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#7f1d1d,var(--red));transition:width .5s;width:0%}
+.progress-fill.over{background:repeating-linear-gradient(45deg,var(--red),var(--red) 8px,#991b1b 8px,#991b1b 16px)}
+
+/* ---------- Charts ---------- */
+.chart-box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.chart-box h5{font-size:11px;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:8px;font-weight:700}
+svg.chart{width:100%;height:auto;display:block}
+
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--card2);border:1px solid var(--red-line);color:#fff;padding:11px 20px;
+  border-radius:10px;font-size:12.5px;font-weight:600;z-index:200;transition:.3s;opacity:0;
+  font-family:'JetBrains Mono',monospace;box-shadow:0 8px 30px rgba(0,0,0,0.5);
+}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.hint{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.5}
+.mono{font-family:'JetBrains Mono',monospace}
+.row-flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mt{margin-top:14px}.mb{margin-bottom:14px}
+
+/* ---------- Responsive ---------- */
+@media(max-width:1024px){
+  .col-4,.col-5,.col-6,.col-7,.col-8{grid-column:span 12}
+}
+@media(max-width:640px){
+  .brand-name{font-size:14px}
+  .hero-out .hv{font-size:24px}
+  .panel-title h2{font-size:17px}
+  .menu-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .nc-time{min-width:0}
+}
+@media print{
+  header,.tabs,.menu-overlay,.btn,.btn-ghost,.copy-mini,.toast,.trend-bg,body::before{display:none!important}
+  body{background:#fff;color:#000}
+  .card,.chart-box,.tbl-wrap{border-color:#ccc;background:#fff}
+  .tabpanel{display:block!important;page-break-before:always}
+  .tabpanel:first-of-type{page-break-before:avoid}
+  td,th,.out-row .ov,.hero-out .hv{color:#000!important}
+}
+</style>
+<base target="_blank">
+</head>
+<body>
+<svg class="trend-bg" width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 1200 800">
+  <path d="M0,620 L120,580 L240,600 L360,520 L480,545 L600,470 L720,500 L840,420 L960,450 L1080,360 L1200,390"
+        fill="none" stroke="rgba(239,68,68,0.10)" stroke-width="1.5"/>
+  <path d="M0,660 L120,650 L240,668 L360,640 L480,655 L600,615 L720,635 L840,590 L960,610 L1080,565 L1200,580"
+        fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1.5"/>
+  <path d="M0,700 L150,690 L300,705 L450,675 L600,690 L750,650 L900,665 L1050,620 L1200,640"
+        fill="none" stroke="rgba(59,130,246,0.07)" stroke-width="1.5"/>
+</svg>
+
+<div class="wrap">
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+        <rect x="4"  y="14" width="7" height="18" rx="1.5" fill="#ef4444"/>
+        <rect x="2.5" y="9" width="10" height="3.2" rx="1.2" fill="#ef4444"/>
+        <rect x="16" y="20" width="7" height="12" rx="1.5" fill="#f8fafc" opacity="0.85"/>
+        <rect x="14.5" y="12" width="10" height="3.2" rx="1.2" fill="#f8fafc" opacity="0.85"/>
+        <rect x="28" y="8"  width="7" height="24" rx="1.5" fill="#ef4444"/>
+        <rect x="26.5" y="20" width="10" height="3.2" rx="1.2" fill="#ef4444"/>
+      </svg>
+      <div>
+        <span class="brand-name">DFX <span>PipLab</span></span>
+        <span class="brand-sub">Forex Risk &amp; Growth Workspace</span>
+      </div>
+    </div>
+    <button class="menu-btn" id="menuOpen">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      Main Menu
+    </button>
+    <span class="badge-live"><span class="dot"></span>LIVE CALC</span>
+  </div>
+  <nav class="tabs" id="tabsNav"></nav>
+</header>
+
+<!-- Main Menu Overlay -->
+<div class="menu-overlay" id="menuOverlay">
+  <button class="menu-close" id="menuClose">✕</button>
+  <div style="max-width:960px;margin:0 auto">
+    <h2 style="font-size:22px;font-weight:800">DFX <span style="color:var(--red)">PipLab</span> — Workspace</h2>
+    <p style="color:var(--muted);font-size:12.5px;margin-top:5px">Pick a module. All calculations run locally in your browser — nothing is uploaded.</p>
+  </div>
+  <div class="menu-grid" id="menuGrid"></div>
+</div>
+
+<main>
+<!-- ================= TAB 1 : LOT SIZE ================= -->
+<section class="tabpanel" id="tab-1">
+  <div class="panel-title"><div class="pt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="9" width="4" height="10" rx="1"/><path d="M3 6h6M9 15h10M17 12h4M19 9v6"/></svg></div><h2>Lot Size Calculator</h2></div>
+  <p class="panel-desc">Position sizing based on fixed risk amount or a % of account balance, per instrument pip value.</p>
+  <div class="grid">
+    <div class="card col-6">
+      <h4>Inputs</h4>
+      <div class="field"><label>Instrument</label>
+        <select class="inp" id="lsInstrument"></select>
+      </div>
+      <div class="field" id="lsCustomPipWrap" style="display:none"><label>Custom Pip Value ($ / pip / standard lot)</label>
+        <input class="inp" type="number" id="lsCustomPip" value="10" min="0.01" step="0.01">
+      </div>
+      <div class="field"><label>Risk Mode</label>
+        <div class="seg" id="lsRiskMode">
+          <button class="on" data-m="fixed">Fixed Risk ($)</button>
+          <button data-m="pct">Balance + %</button>
+        </div>
+      </div>
+      <div class="field" id="lsBalWrap" style="display:none"><label>Account Balance ($)</label>
+        <input class="inp" type="number" id="lsBalance" value="1000" min="1" step="any">
+        <div class="presets" data-target="lsBalance" data-kind="money">
+          <button class="preset-btn">500</button><button class="preset-btn">1000</button><button class="preset-btn">5000</button><button class="preset-btn">10000</button>
+        </div>
+      </div>
+      <div class="field"><label id="lsRiskLabel">Risk Amount ($)</label>
+        <input class="inp" type="number" id="lsRisk" value="50" min="0.01" step="any">
+        <div class="presets" data-target="lsRisk" data-kind="money">
+          <button class="preset-btn">25</button><button class="preset-btn">50</button><button class="preset-btn">100</button><button class="preset-btn">200</button>
+        </div>
+        <div class="presets" id="lsRiskPctPresets" data-target="lsRisk" data-kind="pct" style="display:none">
+          <button class="preset-btn">0.5</button><button class="preset-btn">1</button><button class="preset-btn">2</button><button class="preset-btn">3</button>
+        </div>
+      </div>
+      <div class="field"><label>Stop Loss (pips)</label>
+        <input class="inp" type="number" id="lsSL" value="20" min="0.1" step="any">
+        <div class="presets" data-target="lsSL">
+          <button class="preset-btn">10</button><button class="preset-btn">20</button><button class="preset-btn">30</button><button class="preset-btn">50</button><button class="preset-btn">100</button>
+        </div>
+      </div>
+    </div>
+    <div class="card col-6">
+      <h4>Position Size</h4>
+      <div class="hero-out">
+        <div class="hl">Recommended Size</div>
+        <div class="hv" id="lsOutLots">0.25</div>
+        <div class="hs" id="lsOutLotsSub">standard lots</div>
+      </div>
+      <div class="out-row"><span class="ol">Money at Risk</span><span class="ov red" id="lsOutRisk">—</span></div>
+      <div class="out-row"><span class="ol">Standard Lots (1.00)</span><span class="ov" id="lsOutStd">—</span></div>
+      <div class="out-row"><span class="ol">Mini Lots (0.10)</span><span class="ov" id="lsOutMini">—</span></div>
+      <div class="out-row"><span class="ol">Micro Lots (0.01)</span><span class="ov" id="lsOutMicro">—</span></div>
+      <div class="out-row"><span class="ol">Position Units</span><span class="ov" id="lsOutUnits">—</span></div>
+      <div class="out-row"><span class="ol">$/pip @ this size</span><span class="ov green" id="lsOutPipVal">—</span></div>
+      <button class="btn mt" style="width:100%" id="lsCopy">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+        Copy Full Result
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TAB 2 : R:R ================= -->
+<section class="tabpanel" id="tab-2">
+  <div class="panel-title"><div class="pt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg></div><h2>Risk : Reward Calculator</h2></div>
+  <p class="panel-desc">Validate a setup before entry — ratio, breakeven win-rate and projected P/L.</p>
+  <div class="grid">
+    <div class="card col-6">
+      <h4>Inputs</h4>
+      <div class="field"><label>Stop Loss (pips)</label><input class="inp" type="number" id="rrSL" value="20" min="0.1" step="any">
+        <div class="presets" data-target="rrSL"><button class="preset-btn">10</button><button class="preset-btn">20</button><button class="preset-btn">30</button><button class="preset-btn">50</button></div></div>
+      <div class="field"><label>Take Profit (pips)</label><input class="inp" type="number" id="rrTP" value="60" min="0.1" step="any">
+        <div class="presets" data-target="rrTP"><button class="preset-btn">20</button><button class="preset-btn">40</button><button class="preset-btn">60</button><button class="preset-btn">100</button></div></div>
+      <div class="field"><label>Lot Size (optional — for $ projection)</label><input class="inp" type="number" id="rrLots" value="0.10" min="0" step="0.01"></div>
+      <div class="field"><label>Pip Value ($/pip/lot)</label><input class="inp" type="number" id="rrPipVal" value="10" min="0.01" step="0.01"></div>
+    </div>
+    <div class="card col-6">
+      <h4>Setup Analysis</h4>
+      <div class="hero-out">
+        <div class="hl">Reward : Risk</div>
+        <div class="hv" id="rrRatio">1 : 3.0</div>
+        <div class="hs" id="rrRating"><span class="quality-badge q-excellent">Excellent</span></div>
+      </div>
+      <div class="rr-bar"><div class="rr-risk" id="rrBarRisk" style="width:25%">RISK</div><div class="rr-reward" id="rrBarReward" style="width:75%">REWARD</div></div>
+      <div class="out-row"><span class="ol">Breakeven Win Rate</span><span class="ov" id="rrBE">—</span></div>
+      <div class="out-row"><span class="ol">Projected Loss (SL hit)</span><span class="ov red" id="rrLoss">—</span></div>
+      <div class="out-row"><span class="ol">Projected Profit (TP hit)</span><span class="ov green" id="rrProfit">—</span></div>
+      <div class="out-row"><span class="ol">Net Expectancy / trade (50% WR)</span><span class="ov" id="rrExpect">—</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TAB 3 : TP/SL GENERATOR ================= -->
+<section class="tabpanel" id="tab-3">
+  <div class="panel-title"><div class="pt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div><h2>TP / SL Generator</h2></div>
+  <p class="panel-desc">Exact entry, stop-loss and take-profit prices with direction and decimal precision.</p>
+  <div class="grid">
+    <div class="card col-6">
+      <h4>Setup</h4>
+      <div class="field"><label>Direction</label>
+        <div class="seg" id="tpslDir"><button class="on" data-d="buy">BUY / LONG</button><button data-d="sell">SELL / SHORT</button></div></div>
+      <div class="field"><label>Decimal Scale</label>
+        <select class="inp" id="tpslScale">
+          <option value="5">5-digit Forex (0.00001)</option>
+          <option value="3">3-digit JPY (0.001)</option>
+          <option value="2" selected>2-digit Gold / XAU/USD (0.01)</option>
+          <option value="1">1-digit Indices (0.1)</option>
+        </select></div>
+      <div class="field"><label>Entry Price</label><input class="inp" type="number" id="tpslEntry" value="2650.00" step="any"></div>
+      <div class="field"><label>SL Distance (pips / points)</label><input class="inp" type="number" id="tpslSLDist" value="150" min="0.1" step="any">
+        <div class="presets" data-target="tpslSLDist"><button class="preset-btn">50</button><button class="preset-btn">100</button><button class="preset-btn">150</button><button class="preset-btn">300</button></div></div>
+      <div class="field"><label>Target R : R</label><input class="inp" type="number" id="tpslRR" value="2" min="0.1" step="0.1">
+        <div class="presets" data-target="tpslRR"><button class="preset-btn">1.5</button><button class="preset-btn">2</button><button class="preset-btn">2.5</button><button class="preset-btn">3</button><button class="preset-btn">4</button><button class="preset-btn">5</button></div></div>
+    </div>
+    <div class="card col-6">
+      <h4>Order Levels</h4>
+      <div class="hero-out">
+        <div class="hl" id="tpslDirLabel">BUY SETUP</div>
+        <div class="hv" id="tpslTP">—</div>
+        <div class="hs">Take Profit</div>
+      </div>
+      <div class="out-row"><span class="ol">Entry</span><span class="ov" id="tpslOutEntry">—</span><button class="copy-mini" data-copy="tpslOutEntry" title="Copy entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+      <div class="out-row"><span class="ol" id="tpslSLLabel">Stop Loss</span><span class="ov red" id="tpslOutSL">—</span><button class="copy-mini" data-copy="tpslOutSL" title="Copy SL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+      <div class="out-row"><span class="ol">Take Profit</span><span class="ov green" id="tpslOutTP">—</span><button class="copy-mini" data-copy="tpslOutTP" title="Copy TP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+      <div class="out-row"><span class="ol">Risk per 1.0 lot</span><span class="ov" id="tpslRiskPerLot">—</span></div>
+      <h4 class="mt">Risk Profile Presets</h4>
+      <div class="row-flex">
+        <button class="btn-ghost btn-sm" id="rpCons">Conservative 0.5%</button>
+        <button class="btn-ghost btn-sm" id="rpMod">Moderate 1%</button>
+        <button class="btn-ghost btn-sm" id="rpAgg">Aggressive 2%</button>
+      </div>
+      <p class="hint" id="rpHint">Preset applies to a $1,000 reference balance — open Lot Size Calculator and match your own balance.</p>
+      <button class="btn mt" style="width:100%" id="tpslCopySignal">Copy Signal Summary</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TAB 4 : YEARLY PLAN ================= -->
+<section class="tabpanel" id="tab-4">
+  <div class="panel-title"><div class="pt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div><h2>Yearly Trading Plan <span class="mono" style="font-size:12px;color:var(--muted);font-weight:500">— 12-Month Rollover</span></h2></div>
+  <p class="panel-desc">Compound (or simply accumulate) a daily target across 12 months with monthly rollover, withdrawals and auto-save.</p>
+  <div class="grid">
+    <div class="card col-5">
+      <h4>Plan Settings</h4>
+      <div class="field"><label>Account Model</label>
+        <div class="seg" id="ypAcct"><button class="on" data-a="USD">USD ($)</button><button data-a="USC">USC Cent (¢)</button></div>
+        <p class="hint">USC cent account: 1 USD = 100 USC. Plan entered in USC; USD equivalents shown everywhere.</p></div>
+      <div class="field"><label id="ypBalLabel">Starting Balance (USD $)</label>
+        <input class="inp" type="number" id="ypBalance" value="100" min="1" step="any">
+        <div class="presets" data-target="ypBalance"><button class="preset-btn">50</button><button class="preset-btn">100</button><button class="preset-btn">500</button><button class="preset-btn">1000</button><button class="preset-btn">5000</button></div></div>
+      <div class="grid" style="gap:10px">
+        <div class="field col-6"><label>Daily Target % — Months 1–3</label><input class="inp" type="number" id="ypDaily13" value="2" min="0.01" step="0.01"></div>
+        <div class="field col-6"><label>Daily Target % — Months 4–12</label><input class="inp" type="number" id="ypDaily412" value="4" min="0.01" step="0.01"></div>
+      </div>
+      <div class="field"><label>Mode</label>
+        <div class="seg" id="ypMode"><button class="on" data-m="simple">Simple Daily Sum</button><button data-m="compound">Daily Compounding</button></div></div>
+      <div class="grid" style="gap:10px">
+        <div class="field col-6"><label>Trading Days / Month</label><input class="inp" type="number" id="ypDays" value="25" min="1" max="31" step="1"></div>
+        <div class="field col-6"><label>Monthly Profit Withdrawal %</label><input class="inp" type="number" id="ypWithdraw" value="0" min="0" max="100" step="1"></div>
+      </div>
+      <div class="field"><label>LKR Conversion Rate (optional, per USD)</label><input class="inp" type="number" id="ypLKR" value="" placeholder="e.g. 305" min="0" step="any"></div>
+      <div class="row-flex mt">
+        <button class="btn btn-sm" id="ypExport">Export CSV</button>
+        <button class="btn-ghost btn-sm" id="ypPrint">Print / PDF</button>
+        <button class="btn-ghost btn-sm" id="ypReset">Reset Plan</button>
+      </div>
+      <p class="hint mt" id="ypSaveHint">Auto-saved to this browser.</p>
+    </div>
+    <div class="card col-7">
+      <h4>Projection Summary</h4>
+      <div class="out-row"><span class="ol">Account Currency</span><span class="ov" id="ypCurOut">USD</span></div>
+      <div class="out-row"><span class="ol">Total Deposited</span><span class="ov" id="ypDeposited">—</span></div>
+      <div class="out-row"><span class="ol">Total Profit (12 mo)</span><span class="ov green" id="ypTotalProfit">—</span></div>
+      <div class="out-row"><span class="ol">Total Withdrawn</span><span class="ov amber" id="ypWithdrawn">—</span></div>
+      <div class="out-row"><span class="ol">Balance @ Month 12 End</span><span class="ov big" id="ypEnd">—</span></div>
+      <div class="out-row" id="ypEndUSDRow"><span class="ol">USD Equivalent</span><span class="ov" id="ypEndUSD">—</span></div>
+      <div class="out-row" id="ypEndLKRRow" style="display:none"><span class="ol">≈ in LKR</span><span class="ov" id="ypEndLKR">—</span></div>
+      <div class="chart-box mt">
+        <h5>12-Month Growth — Account Currency</h5>
+        <svg class="chart" id="ypChart1" viewBox="0 0 560 190" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="chart-box mt" id="ypChart2Wrap" style="display:none">
+        <h5>12-Month Growth — USD Equivalent</h5>
+        <svg class="chart" id="ypChart2" viewBox="0 0 560 190" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+    <div class="card col-12">
+      <h4>Full 12-Month Breakdown</h4>
+      <div class="tbl-wrap"><table id="ypTable">
+        <thead><tr><th>Month</th><th>Start Bal</th><th>Daily %</th><th>Days</th><th>Monthly Profit</th><th>Withdrawn</th><th>End Bal (Acct)</th><th>End Bal (USD)</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TAB 5 : RISK TOOLS ================= -->
+<section class="tabpanel" id="tab-5">
+  <div class="panel-title"><div class="pt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l9 5v5c0 5-3.5 8-9 9-5.5-1-9-4-9-9V8z"/><path d="M9 12l2 2 4-4"/></svg></div><h2>Risk Tools</h2></div>
+  <p class="panel-desc">Margin &amp; leverage, drawdown recovery math, and partial take-profit splitting.</p>
+  <div class="grid">
+    <div class="card col-4">
+      <h4>Margin &amp; Leverage</h4>
+      <div class="field"><label>Asset</label>
+        <select class="inp" id="mgAsset">
+          <option value="100" selected>Gold XAU/USD (100 oz / lot)</option>
+          <option value="100000">Forex pair (100,000 units / lot)</option>
+          <option value="5000">Silver XAG/USD (5,000 oz / lot)</option>
+        </select></div>
+      <div class="field"><label>Lot Size</label><input class="inp" type="number" id="mgLots" value="0.50" min="0.01" step="0.01"></div>
+      <div class="field"><label>Asset Price ($)</label><input class="inp" type="number" id="mgPrice" value="2650.00" min="0.01" step="any"></div>
+      <div class="field"><label>Leverage</label>
+        <select class="inp" id="mgLev">
+          <option>1:50</option><option>1:100</option><option selected>1:200</option><option>1:300</option><option>1:400</option><option>1:500</option>
+        </select></div>
+      <div class="out-row"><span class="ol">Position Value</span><span class="ov" id="mgNotional">—</span></div>
+      <div class="out-row"><span class="ol">Required Margin</span><span class="ov red big" id="mgMargin">—</span></div>
+      <div class="out-row"><span class="ol">Margin / 1.0 lot</span><span class="ov" id="mgMarginLot">—</span></div>
+    </div>
+    <div class="card col-4">
+      <h4>Drawdown Recovery</h4>
+      <div class="field"><label>Current Drawdown (%)</label><input class="inp" type="number" id="ddPct" value="20" min="0.1" max="99" step="any">
+        <div class="presets" data-target="ddPct"><button class="preset-btn">5</button><button class="preset-btn">10</button><button class="preset-btn">20</button><button class="preset-btn">30</button><button class="preset-btn">50</button></div></div>
+      <div class="hero-out" style="margin-top:4px">
+        <div class="hl">Gain Needed to Recover</div>
+        <div class="hv red" id="ddNeed">25.0%</div>
+        <div class="hs" id="ddSub">to break even</div>
+      </div>
+      <div class="out-row"><span class="ol">$1,000 → after drawdown</span><span class="ov" id="ddLeft">—</span></div>
+      <div class="out-row"><span class="ol">Back to $1,000 requires</span><span class="ov green" id="ddBack">—</span></div>
+      <p class="hint mt">Drawdowns are asymmetric: losing 50% requires +100% to recover. This is why the daily loss cap matters.</p>
+    </div>
+    <div class="card col-4">
+      <h4>Partial TP Split</h4>
+      <div class="field"><label>Total Lots</label><input class="inp" type="number" id="ptLots" value="1.00" min="0.01" step="0.01">
+        <div class="presets" data-target="ptLots"><button class="preset-btn">0.10</button><button class="preset-btn">0.50</button><button class="preset-btn">1.00</button><button class="preset-btn">2.00</button></div></div>
+      <div class="out-row"><span class="ol">TP1 — 50% (secure)</span><span class="ov green" id="pt1">—</span></div>
+      <div class="out-row"><span class="ol">TP2 — 30% (momentum)</span><span class="ov" id="pt2">—</span></div>
+      <div class="out-row"><span class="ol">TP3 — 20% (runner)</span><span class="ov amber" id="pt3">—</span></div>
+      <div class="out-row mt"><span class="ol">Check total</span><span class="ov" id="ptTotal">—</span></div>
+      <p class="hint mt">Classic scale-out: bank half at TP1, trail the rest. Move SL to breakeven after TP1 fills.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TAB 6 : NEWS CALENDAR ================= -->
+<section class="tabpanel" id="tab-6">
+  <div class="panel-title"><div class="pt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></div><h2>Economic News Calendar</h2></div>
+  <p class="panel-desc">High-impact events for USD, CAD &amp; JPY. All times Asia/Colombo (UTC+05:30). Feed auto-loads when available, otherwise a curated cached dataset is used.</p>
+  <div class="row-flex mb">
+    <select class="inp" id="newsMonth" style="width:auto;min-width:150px"></select>
+    <div class="seg" id="newsCurFilter" style="width:auto">
+      <button class="on" data-c="ALL">ALL</button><button data-c="USD">USD</button><button data-c="CAD">CAD</button><button data-c="JPY">JPY</button>
+    </div>
+    <button class="btn-ghost btn-sm" id="newsRefresh">Refresh Feed</button>
+    <span class="ticker" id="newsFeedStatus"></span>
+  </div>
+  <div class="grid mb">
+    <div class="col-4"><div class="bias-card"><div class="bc-cur">USD FUNDAMENTAL BIAS</div><div class="bc-val b-neutral" id="biasUSD">—</div><div class="bc-sub" id="biasUSDSub">Awaiting data…</div></div></div>
+    <div class="col-4"><div class="bias-card"><div class="bc-cur">CAD FUNDAMENTAL BIAS</div><div class="bc-val b-neutral" id="biasCAD">—</div><div class="bc-sub" id="biasCADSub">Awaiting data…</div></div></div>
+    <div class="col-4"><div class="bias-card"><div class="bc-cur">JPY FUNDAMENTAL BIAS</div><div class="bc-val b-neutral" id="biasJPY">—</div><div class="bc-sub" id="biasJPYSub">Awaiting data…</div></div></div>
+  </div>
+  <div id="newsList"></div>
+</section>
+
+<!-- ================= TAB 7 : AFTER NEWS ================= -->
+<section class="tabpanel" id="tab-7">
+  <div class="panel-title"><div class="pt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></div><h2>After-News Movement — XAU/USD +5m Auto-Analyzer</h2></div>
+  <p class="panel-desc">Waits for a high-impact USD event today, snapshots Gold at T0, then grades the +5-minute move against a $1.50 noise floor.</p>
+  <div class="grid">
+    <div class="card col-7">
+      <h4>Analyzer Status</h4>
+      <div class="alert alert-amber" id="anStatus">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        <div id="anStatusText"><b>Standby.</b> Checking today's high-impact calendar…</div>
+      </div>
+      <div class="signal-display">
+        <div class="sd-main sig-NONE" id="anSignal">NO EVENT</div>
+        <div class="ticker mt" id="anSub">No high-impact USD/CAD/JPY news scheduled today.</div>
+      </div>
+      <div class="row-flex mt">
+        <button class="btn btn-sm" id="anArm">Arm Analyzer Now</button>
+        <button class="btn-ghost btn-sm" id="anAbort" disabled>Abort</button>
+      </div>
+    </div>
+    <div class="card col-5">
+      <h4>Live XAU/USD Feed</h4>
+      <div class="hero-out">
+        <div class="hl">XAU/USD Spot</div>
+        <div class="hv" id="anPrice">—</div>
+        <div class="hs" id="anPriceSrc">connecting…</div>
+      </div>
+      <div class="out-row"><span class="ol">T0 Snapshot</span><span class="ov" id="anT0">—</span></div>
+      <div class="out-row"><span class="ol">+5m Price</span><span class="ov" id="anT5">—</span></div>
+      <div class="out-row"><span class="ol">Move ($)</span><span class="ov" id="anMove">—</span></div>
+      <div class="out-row"><span class="ol">Noise Threshold</span><span class="ov">$1.50</span></div>
+      <div class="out-row"><span class="ol">USD News Bias Cross-Check</span><span class="ov" id="anBias">—</span></div>
+      <p class="hint mt">If no live quote source is reachable from this browser, a clearly-labelled simulated feed is used so the analyzer logic can still be exercised. Never trade simulated readings.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TAB 8 : DAILY TRACKER ================= -->
+<section class="tabpanel" id="tab-8">
+  <div class="panel-title"><div class="pt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M21 12v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11"/></svg></div><h2>Daily Target Tracker &amp; Risk Guard</h2></div>
+  <p class="panel-desc">Log each day's P/L. The required target for tomorrow recalculates automatically; a loss beyond your daily cap triggers a red alert.</p>
+  <div class="grid">
+    <div class="card col-5">
+      <h4>Month Setup</h4>
+      <div class="field"><label>Account Model</label>
+        <div class="seg" id="dtAcct"><button class="on" data-a="USD">USD ($)</button><button data-a="USC">USC (¢)</button></div></div>
+      <div class="field"><label id="dtBalLabel">Starting Balance ($)</label><input class="inp" type="number" id="dtStartBal" value="1000" min="1" step="any"></div>
+      <div class="grid" style="gap:10px">
+        <div class="field col-6"><label>Max Daily Loss %</label><input class="inp" type="number" id="dtMaxLoss" value="4" min="0.1" step="any"></div>
+        <div class="field col-6"><label>Trading Days</label><input class="inp" type="number" id="dtDays" value="22" min="1" max="31" step="1"></div>
+      </div>
+      <div class="field"><label id="dtTargetLabel">Monthly Target ($)</label><input class="inp" type="number" id="dtTarget" value="400" min="1" step="any"></div>
+      <h4 class="mt">Log Today's Result</h4>
+      <div class="field"><label>Today's P/L (use negative for loss)</label><input class="inp" type="number" id="dtEntry" placeholder="e.g. 45 or -30" step="any"></div>
+      <div class="row-flex">
+        <button class="btn btn-green btn-sm" id="dtLogProfit">+ Log Profit</button>
+        <button class="btn btn-sm" id="dtLogLoss">− Log Loss</button>
+        <button class="btn-ghost btn-sm" id="dtUndo">Undo Last</button>
+        <button class="btn-ghost btn-sm" id="dtReset">Reset Month</button>
+      </div>
+      <div id="dtAlertWrap" class="mt"></div>
+    </div>
+    <div class="card col-7">
+      <h4>Month Progress</h4>
+      <div class="out-row"><span class="ol">Month Target</span><span class="ov" id="dtOutTarget">—</span></div>
+      <div class="out-row"><span class="ol">Achieved so far</span><span class="ov green" id="dtOutDone">—</span></div>
+      <div class="out-row"><span class="ol">Days elapsed / remaining</span><span class="ov" id="dtOutDays">—</span></div>
+      <div class="out-row"><span class="ol">Required target — tomorrow</span><span class="ov red big" id="dtOutNext">—</span></div>
+      <div class="out-row"><span class="ol">Pace status</span><span class="ov" id="dtOutPace">—</span></div>
+      <div class="mt">
+        <div class="row-flex" style="justify-content:space-between"><span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:700">Progress</span><span class="mono" style="font-size:12px" id="dtPct">0%</span></div>
+        <div class="progress-track"><div class="progress-fill" id="dtBar"></div></div>
+      </div>
+      <h4 class="mt">Trade Log</h4>
+      <div id="dtLog"></div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+<script>
+"use strict";
+/* ============ Core helpers ============ */
+const $ = id => document.getElementById(id);
+const $$ = s => document.querySelectorAll(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = (v, d=2) => { const n = parseFloat(v); return isFinite(n) ? n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}) : '—'; };
+const numRaw = (v, d=2) => { const n = parseFloat(v); return isFinite(n) ? n.toFixed(d) : '—'; };
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1800); }
+function copyText(txt, msg){
+  const done = ()=>toast(msg||'Copied to clipboard');
+  if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done)); }
+  else fallbackCopy(txt,done);
+}
+function fallbackCopy(txt,done){
+  const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); done();}catch(e){} ta.remove();
+}
+
+/* ============ Tabs & Main Menu ============ */
+const ICONS = {
+  lot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="9" width="4" height="10" rx="1"/><path d="M3 6h6M9 15h10M17 12h4M19 9v6"/></svg>',
+  rr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg>',
+  tpsl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>',
+  plan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>',
+  risk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l9 5v5c0 5-3.5 8-9 9-5.5-1-9-4-9-9V8z"/><path d="M9 12l2 2 4-4"/></svg>',
+  news:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>',
+  an:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>',
+  track:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M21 12v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11"/></svg>'
+};
+const MODULES = [
+  {id:1,icon:'lot', name:'Lot Size Calculator', desc:'Position size from risk $ or balance %, per instrument pip value.'},
+  {id:2,icon:'rr', name:'Risk : Reward', desc:'Setup quality, breakeven win-rate and projected P/L.'},
+  {id:3,icon:'tpsl', name:'TP / SL Generator', desc:'Exact entry, stop and target prices with copy-ready signal.'},
+  {id:4,icon:'plan', name:'Yearly Trading Plan', desc:'12-month rollover projection with compounding and withdrawals.'},
+  {id:5,icon:'risk', name:'Risk Tools', desc:'Margin & leverage, drawdown recovery, partial TP splitting.'},
+  {id:6,icon:'news', name:'News Calendar', desc:'High-impact USD / CAD / JPY events in Asia/Colombo time.'},
+  {id:7,icon:'an', name:'After-News Analyzer', desc:'XAU/USD +5m direction auto-analysis on news days.'},
+  {id:8,icon:'track', name:'Daily Target Tracker', desc:'Monthly pace rebalancer with strict daily loss guard.'}
+];
+const tabsNav = $('tabsNav'), menuGrid = $('menuGrid');
+MODULES.forEach(m=>{
+  const b=document.createElement('button'); b.className='tab'; b.dataset.tab=m.id;
+  b.innerHTML=ICONS[m.icon]+'<span>'+m.name+'</span>';
+  b.addEventListener('click',()=>switchTab(m.id));
+  tabsNav.appendChild(b);
+  const tile=document.createElement('button'); tile.className='menu-tile';
+  tile.innerHTML='<div class="mt-num">0'+m.id+'</div><h3>'+m.name+'</h3><p>'+m.desc+'</p>'+ICONS[m.icon];
+  tile.addEventListener('click',()=>{ closeMenu(); switchTab(m.id); });
+  menuGrid.appendChild(tile);
+});
+function switchTab(id){
+  $$('.tabpanel').forEach(p=>p.classList.remove('active'));
+  $('tab-'+id).classList.add('active');
+  $$('.tab').forEach(t=>t.classList.toggle('active', +t.dataset.tab===id));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('menuOpen').addEventListener('click',()=>$('menuOverlay').classList.add('open'));
+$('menuClose').addEventListener('click',closeMenu);
+function closeMenu(){ $('menuOverlay').classList.remove('open'); }
+$('menuOverlay').addEventListener('click',e=>{ if(e.target===$('menuOverlay')) closeMenu(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeMenu(); });
+
+/* segmented control helper */
+function seg(id, cb){
+  const el=$(id);
+  el.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    el.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+    cb(b.dataset);
+  });
+}
+/* preset buttons */
+$$('.presets').forEach(p=>{
+  p.addEventListener('click',e=>{
+    const b=e.target.closest('.preset-btn'); if(!b) return;
+    const t=$(p.dataset.target); if(!t) return;
+    t.value=b.textContent.trim(); t.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+});
+/* mini copy buttons */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.copy-mini'); if(!b) return;
+  const src=$(b.dataset.copy); if(src) copyText(src.textContent.trim());
+});
+
+/* ============ MODULE 1 : LOT SIZE ============ */
+const INSTRUMENTS = [
+  {group:'Majors', items:[
+    {n:'EUR/USD', pip:10, unit:100000},{n:'GBP/USD', pip:10, unit:100000},
+    {n:'AUD/USD', pip:10, unit:100000},{n:'NZD/USD', pip:10, unit:100000}]},
+  {group:'JPY Pairs', items:[
+    {n:'USD/JPY', pip:6.7, unit:100000},{n:'EUR/JPY', pip:7.3, unit:100000},
+    {n:'GBP/JPY', pip:8.2, unit:100000},{n:'AUD/JPY', pip:6.7, unit:100000}]},
+  {group:'Crosses', items:[
+    {n:'EUR/GBP', pip:12.7, unit:100000},{n:'EUR/CHF', pip:11.5, unit:100000},
+    {n:'GBP/CHF', pip:11.5, unit:100000},{n:'EUR/AUD', pip:6.9, unit:100000}]},
+  {group:'Metals', items:[
+    {n:'XAU/USD Gold — $10 per 0.10 move', pip:10, unit:100},
+    {n:'XAG/USD Silver', pip:50, unit:5000}]},
+  {group:'Other', items:[{n:'Custom pip value…', pip:0, unit:100000, custom:true}]}
+];
+const lsSel=$('lsInstrument');
+INSTRUMENTS.forEach(g=>{
+  const og=document.createElement('optgroup'); og.label=g.group;
+  g.items.forEach((it,i)=>{ const o=document.createElement('option'); o.value=it.n; o.textContent=it.n; og.appendChild(o); });
+  lsSel.appendChild(og);
+});
+lsSel.selectedIndex=0;
+let lsMode='fixed';
+function lsPipInfo(){
+  const name=lsSel.value;
+  for(const g of INSTRUMENTS) for(const it of g.items) if(it.n===name) return it;
+  return INSTRUMENTS[0].items[0];
+}
+function lsCalc(){
+  const info=lsPipInfo();
+  const isCustom=!!info.custom;
+  $('lsCustomPipWrap').style.display=isCustom?'block':'none';
+  const pipVal=isCustom? Math.max(parseFloat($('lsCustomPip').value)||0,0) : info.pip;
+  const sl=parseFloat($('lsSL').value)||0;
+  let risk;
+  if(lsMode==='fixed'){ risk=parseFloat($('lsRisk').value)||0; }
+  else { const bal=parseFloat($('lsBalance').value)||0; risk=bal*(parseFloat($('lsRisk').value)||0)/100; }
+  if(!pipVal||!sl||!risk){ ['lsOutLots','lsOutStd','lsOutMini','lsOutMicro','lsOutUnits','lsOutPipVal'].forEach(i=>$(i).textContent='—'); $('lsOutRisk').textContent='—'; return; }
+  const lots=risk/(sl*pipVal);
+  $('lsOutLots').textContent=num(lots);
+  $('lsOutLotsSub').textContent='standard lots · '+info.n.split(' — ')[0];
+  $('lsOutRisk').textContent='$ '+num(risk);
+  $('lsOutStd').textContent=num(lots)+' lots';
+  $('lsOutMini').textContent=num(lots*10)+' × 0.10';
+  $('lsOutMicro').textContent=num(lots*100)+' × 0.01';
+  $('lsOutUnits').textContent=num(lots*info.unit, lots*info.unit<1000?2:0)+' units';
+  $('lsOutPipVal').textContent='$ '+num(lots*pipVal)+' /pip';
+  lsCalc._last={info:info.n.split(' — ')[0],lots,risk,sl,pipVal,units:lots*info.unit};
+}
+seg('lsRiskMode',d=>{
+  lsMode=d.m;
+  $('lsBalWrap').style.display=lsMode==='pct'?'block':'none';
+  $('lsRiskLabel').textContent=lsMode==='pct'?'Risk Percentage (%)':'Risk Amount ($)';
+  $('lsRiskPctPresets').style.display=lsMode==='pct'?'flex':'none';
+  if(lsMode==='pct') $('lsRisk').value=1;
+  lsCalc();
+});
+['lsInstrument','lsCustomPip','lsBalance','lsRisk','lsSL'].forEach(id=>$(id).addEventListener('input',lsCalc));
+$('lsCopy').addEventListener('click',()=>{
+  const d=lsCalc._last; if(!d) return;
+  copyText(`DFX PipLab — Position Size\nInstrument: ${d.info}\nRisk: $${d.risk} | SL: ${d.sl} pips\nSize: ${d.lots.toFixed(2)} lots (${d.units.toFixed(0)} units)\n$/pip: $${(d.lots*d.pipVal).toFixed(2)}`,'Position size copied');
+});
+lsCalc();
+
+/* ============ MODULE 2 : R:R ============ */
+function rrCalc(){
+  const sl=parseFloat($('rrSL').value)||0, tp=parseFloat($('rrTP').value)||0;
+  const lots=parseFloat($('rrLots').value)||0, pv=parseFloat($('rrPipVal').value)||0;
+  if(!sl||!tp){ return; }
+  const r=tp/sl;
+  $('rrRatio').textContent='1 : '+numRaw(r,1);
+  let q,qc;
+  if(r>=3){q='Excellent';qc='q-excellent';} else if(r>=2){q='Good';qc='q-good';} else if(r>=1.5){q='Marginal';qc='q-marginal';} else {q='Poor';qc='q-poor';}
+  $('rrRating').innerHTML='<span class="quality-badge '+qc+'">'+q+'</span>';
+  const be=1/(1+r)*100;
+  $('rrBE').textContent=num(be,1)+' %';
+  const tot=sl+tp;
+  $('rrBarRisk').style.width=Math.max(sl/tot*100,8)+'%';
+  $('rrBarReward').style.width=Math.max(tp/tot*100,8)+'%';
+  if(lots>0&&pv>0){
+    $('rrLoss').textContent='− $ '+num(sl*pv*lots);
+    $('rrProfit').textContent='+ $ '+num(tp*pv*lots);
+    $('rrExpect').textContent=(0.5*(tp-sl)*pv*lots>=0?'+ ':'−')+'$ '+num(Math.abs(0.5*(tp-sl)*pv*lots));
+  } else { $('rrLoss').textContent='—'; $('rrProfit').textContent='—'; $('rrExpect').textContent='—'; }
+}
+['rrSL','rrTP','rrLots','rrPipVal'].forEach(id=>$(id).addEventListener('input',rrCalc));
+rrCalc();
+
+/* ============ MODULE 3 : TP/SL GENERATOR ============ */
+const SCALES={'5':{pip:0.0001,dec:5},'3':{pip:0.01,dec:3},'2':{pip:0.10,dec:2},'1':{pip:1.0,dec:1}};
+let tpslDir='buy';
+function tpslCalc(){
+  const sc=SCALES[$('tpslScale').value]||SCALES['2'];
+  const entry=parseFloat($('tpslEntry').value);
+  const dist=parseFloat($('tpslSLDist').value)||0;
+  const rr=parseFloat($('tpslRR').value)||0;
+  $('tpslDirLabel').textContent=tpslDir==='buy'?'BUY SETUP':'SELL SETUP';
+  if(!isFinite(entry)||!dist||!rr) return;
+  const buy=tpslDir==='buy';
+  const sl=buy? entry-dist*sc.pip : entry+dist*sc.pip;
+  const tp=buy? entry+dist*rr*sc.pip : entry-dist*rr*sc.pip;
+  const f=v=>v.toFixed(sc.dec);
+  $('tpslTP').textContent=f(tp);
+  $('tpslOutEntry').textContent=f(entry);
+  $('tpslOutSL').textContent=f(sl);
+  $('tpslOutTP').textContent=f(tp);
+  $('tpslRiskPerLot').textContent='$ '+num(dist*sc.pip*(sc.dec===2?100: sc.dec===5?100000: sc.dec===3?100000:1),2);
+  tpslCalc._last={dir:tpslDir.toUpperCase(),entry:f(entry),sl:f(sl),tp:f(tp),rr,dist};
+}
+seg('tpslDir',d=>{ tpslDir=d.d; tpslCalc(); });
+['tpslScale','tpslEntry','tpslSLDist','tpslRR'].forEach(id=>$(id).addEventListener('input',tpslCalc));
+function riskPreset(pct){
+  const d=tpslCalc._last; if(!d){ toast('Enter a setup first'); return; }
+  const refBal=1000, risk=refBal*pct/100;
+  const sc=SCALES[$('tpslScale').value];
+  const riskPerLot=d.dist*sc.pip*(sc.dec===2?100:sc.dec===1?1:100000);
+  const lots=riskPerLot>0? risk/riskPerLot : 0;
+  toast(`${pct}% = $${risk.toFixed(2)} risk → ${lots.toFixed(2)} lots @ $1,000 ref`);
+}
+$('rpCons').addEventListener('click',()=>riskPreset(0.5));
+$('rpMod').addEventListener('click',()=>riskPreset(1));
+$('rpAgg').addEventListener('click',()=>riskPreset(2));
+$('tpslCopySignal').addEventListener('click',()=>{
+  const d=tpslCalc._last; if(!d) return;
+  copyText(`DFX PipLab Signal — ${d.dir}\nEntry: ${d.entry}\nSL: ${d.sl} (${d.dist} pips)\nTP: ${d.tp} (1:${d.rr})\nScale out: 50% / 30% / 20% runner`,'Signal copied');
+});
+tpslCalc();
+
+/* ============ MODULE 4 : YEARLY PLAN ============ */
+let ypAcct='USD';
+const YP_KEY='dfx_yearly_plan_v1';
+function ypSave(){ try{ localStorage.setItem(YP_KEY, JSON.stringify(ypState())); $('ypSaveHint').textContent='Auto-saved to this browser · '+new Date().toLocaleTimeString(); }catch(e){} }
+function ypState(){ return {acct:ypAcct,bal:$('ypBalance').value,d13:$('ypDaily13').value,d412:$('ypDaily412').value,mode:$('ypMode').querySelector('.on').dataset.m,days:$('ypDays').value,w:$('ypWithdraw').value,lkr:$('ypLKR').value}; }
+function ypLoad(){
+  try{ const s=JSON.parse(localStorage.getItem(YP_KEY)); if(!s) return;
+    ypAcct=s.acct||'USD'; $('ypBalance').value=s.bal??100; $('ypDaily13').value=s.d13??2; $('ypDaily412').value=s.d412??4;
+    $('ypDays').value=s.days??25; $('ypWithdraw').value=s.w??0; $('ypLKR').value=s.lkr??'';
+    $('ypAcct').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.a===ypAcct));
+    $('ypMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===(s.mode||'simple')));
+    if(s.mode==='compound'){ /* ensure default if missing */ }
+  }catch(e){}
+}
+function usdEq(v){ return ypAcct==='USC'? v/100 : v; }
+function acctFmt(v){ return num(v, v>=10000?0:2)+' '+(ypAcct==='USC'?'USC':'$'); }
+function usdFmt(v){ return '$ '+num(v, v>=10000?0:2); }
+function ypCalc(){
+  const mode=$('ypMode').querySelector('.on').dataset.m;
+  const bal0=parseFloat($('ypBalance').value)||0;
+  const r13=(parseFloat($('ypDaily13').value)||0)/100, r412=(parseFloat($('ypDaily412').value)||0)/100;
+  const days=Math.max(1,parseInt($('ypDays').value)||25);
+  const w=Math.min(100,Math.max(0,parseFloat($('ypWithdraw').value)||0))/100;
+  const lkr=parseFloat($('ypLKR').value)||0;
+  $('ypBalLabel').textContent=ypAcct==='USC'?'Starting Balance (USC ¢)':'Starting Balance (USD $)';
+  $('ypCurOut').textContent=ypAcct==='USC'?'USC (1$ = 100¢)':'USD';
+  let bal=bal0, rows=[], tProfit=0, tW=0;
+  for(let m=1;m<=12;m++){
+    const r=m<=3?r13:r412;
+    const profit= mode==='compound'? bal*(Math.pow(1+r,days)-1) : bal*r*days;
+    const wd=profit*w, end=bal+profit-wd;
+    rows.push({m,start:bal,r:r*100,days,profit,wd,end});
+    tProfit+=profit; tW+=wd; bal=end;
+  }
+  $('ypDeposited').textContent=acctFmt(bal0);
+  $('ypTotalProfit').textContent=(ypAcct==='USC'?'':'')+acctFmt(tProfit);
+  $('ypWithdrawn').textContent=acctFmt(tW);
+  $('ypEnd').textContent=acctFmt(bal);
+  const isUSC=ypAcct==='USC';
+  $('ypEndUSDRow').style.display=isUSC?'flex':'none';
+  $('ypChart2Wrap').style.display=isUSC?'block':'none';
+  if(isUSC){
+    $('ypEndUSD').textContent=usdFmt(usdEq(bal));
+    drawChart($('ypChart2'), rows.map(r=>usdEq(r.end)), '#3b82f6');
+  }
+  $('ypEndLKRRow').style.display=lkr>0?'flex':'none';
+  if(lkr>0) $('ypEndLKR').textContent='Rs '+num(usdEq(bal)*lkr,0);
+  drawChart($('ypChart1'), rows.map(r=>r.end), '#ef4444');
+  $('ypTable').querySelector('tbody').innerHTML=rows.map(r=>
+    '<tr><td>Month '+r.m+'</td><td>'+acctFmt(r.start)+'</td><td>'+numRaw(r.r,2)+'%</td><td>'+r.days+'</td>'+
+    '<td class="pos">+'+acctFmt(r.profit)+'</td><td class="'+(r.wd>0?'neg':'')+'">−'+acctFmt(r.wd)+'</td>'+
+    '<td><b>'+acctFmt(r.end)+'</b></td><td>'+usdFmt(usdEq(r.end))+'</td></tr>').join('');
+  ypCalc._rows=rows; ypSave();
+}
+function drawChart(svg, vals, color){
+  const W=560,H=190,P=30;
+  const max=Math.max(...vals), min=Math.min(...vals,0);
+  const span=(max-min)||1;
+  const pts=vals.map((v,i)=>[P+i*(W-2*P)/11, H-P-(v-min)/span*(H-2*P)]);
+  let g='';
+  for(let i=0;i<=4;i++){ const y=P+i*(H-2*P)/4;
+    g+='<line x1="'+P+'" y1="'+y+'" x2="'+(W-P)+'" y2="'+y+'" stroke="#1f2937" stroke-width="1"/>'; }
+  const line=pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  const area='M'+pts[0][0]+','+(H-P)+' L'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L')+' L'+pts[11][0]+','+(H-P)+' Z';
+  let dots='',labels='';
+  pts.forEach((p,i)=>{
+    dots+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3" fill="'+color+'"/>';
+    if(i%2===0||i===11) labels+='<text x="'+p[0]+'" y="'+(H-10)+'" fill="#94a3b8" font-size="9" text-anchor="middle" font-family="JetBrains Mono,monospace">M'+(i+1)+'</text>';
+  });
+  const lblMax='<text x="'+(P-4)+'" y="'+(P+4)+'" fill="#94a3b8" font-size="9" text-anchor="end" font-family="JetBrains Mono,monospace">'+shortNum(max)+'</text>';
+  const lblMin='<text x="'+(P-4)+'" y="'+(H-P+4)+'" fill="#94a3b8" font-size="9" text-anchor="end" font-family="JetBrains Mono,monospace">'+shortNum(min)+'</text>';
+  svg.innerHTML=g+'<path d="'+area+'" fill="'+color+'" opacity="0.12"/><polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round"/>'+dots+labels+lblMax+lblMin;
+}
+function shortNum(v){
+  if(Math.abs(v)>=1e6) return (v/1e6).toFixed(1)+'M';
+  if(Math.abs(v)>=1e3) return (v/1e3).toFixed(1)+'k';
+  return v.toFixed(0);
+}
+seg('ypAcct',d=>{ ypAcct=d.a; ypCalc(); });
+seg('ypMode',()=>ypCalc());
+['ypBalance','ypDaily13','ypDaily412','ypDays','ypWithdraw','ypLKR'].forEach(id=>$(id).addEventListener('input',ypCalc));
+$('ypExport').addEventListener('click',()=>{
+  const rows=ypCalc._rows; if(!rows) return;
+  let csv='Month,Start Balance (Acct),Daily %,Days,Monthly Profit,Withdrawn,End Balance (Acct),End Balance (USD)\n';
+  rows.forEach(r=>csv+=[r.m,r.start.toFixed(2),r.r.toFixed(2),r.days,r.profit.toFixed(2),r.wd.toFixed(2),r.end.toFixed(2),usdEq(r.end).toFixed(2)].join(',')+'\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='DFX-PipLab-Yearly-Plan.csv'; a.click(); URL.revokeObjectURL(a.href);
+  toast('CSV exported');
+});
+$('ypPrint').addEventListener('click',()=>window.print());
+$('ypReset').addEventListener('click',()=>{
+  if(!confirm('Reset the yearly plan to defaults?')) return;
+  localStorage.removeItem(YP_KEY);
+  $('ypBalance').value=100; $('ypDaily13').value=2; $('ypDaily412').value=4; $('ypDays').value=25; $('ypWithdraw').value=0; $('ypLKR').value='';
+  ypCalc(); toast('Plan reset');
+});
+ypLoad(); ypCalc();
+</script>
+<script>
+"use strict";
+/* ============ MODULE 5 : RISK TOOLS ============ */
+function mgCalc(){
+  const contract=parseFloat($('mgAsset').value);
+  const lots=parseFloat($('mgLots').value)||0, price=parseFloat($('mgPrice').value)||0;
+  const lev=parseFloat($('mgLev').value.split(':')[1]);
+  const notional=lots*contract*price;
+  const margin=notional/lev;
+  $('mgNotional').textContent='$ '+num(notional, notional>=1e6?0:2);
+  $('mgMargin').textContent='$ '+num(margin);
+  $('mgMarginLot').textContent='$ '+num(contract*price/lev);
+}
+['mgAsset','mgLots','mgPrice','mgLev'].forEach(id=>$(id).addEventListener('input',mgCalc));
+mgCalc();
+
+function ddCalc(){
+  const dd=Math.min(99,Math.max(0.1,parseFloat($('ddPct').value)||0));
+  const need=dd/(100-dd)*100;
+  const left=1000*(1-dd/100), back=1000-left;
+  $('ddNeed').textContent=num(need,1)+'%';
+  $('ddSub').textContent='a −'+num(dd,1)+'% loss needs +'+num(need,1)+'% just to break even';
+  $('ddLeft').textContent='$ '+num(left);
+  $('ddBack').textContent='+ $ '+num(back);
+}
+$('ddPct').addEventListener('input',ddCalc); ddCalc();
+
+function ptCalc(){
+  const lots=parseFloat($('ptLots').value)||0;
+  const r2=v=>Math.floor(v*100)/100;
+  const t1=r2(lots*0.5), t2=r2(lots*0.3), t3=r2((lots-t1-t2)); // runner absorbs rounding
+  $('pt1').textContent=num(t1)+' lots';
+  $('pt2').textContent=num(t2)+' lots';
+  $('pt3').textContent=num(t3)+' lots';
+  const tot=t1+t2+t3;
+  $('ptTotal').textContent=num(tot)+' lots '+(Math.abs(tot-lots)<0.005?'✓':'');
+  $('ptTotal').className='ov '+(Math.abs(tot-lots)<0.005?'green':'red');
+}
+$('ptLots').addEventListener('input',ptCalc); ptCalc();
+
+/* ============ MODULE 6 : NEWS CALENDAR ============ */
+const NEWS_TZ='Asia/Colombo';
+let liveEvents=[], liveFeedMsg='';
+
+function firstFriday(y,m){ const d=new Date(Date.UTC(y,m,1)); return 1+((5-d.getUTCDay()+7)%7); }
+function nthWeekday(y,m,wd,n){ const d=new Date(Date.UTC(y,m,1)); return 1+((wd-d.getUTCDay()+7)%7)+(n-1)*7; }
+/* Curated high-impact USD/CAD/JPY events for any month (cached fallback feed) */
+function cachedEvents(y,m){
+  const ev=[];
+  const add=(day,hour,min,cur,title,forecast)=>{ if(day>=1&&day<=31) ev.push({title,country:cur,date:new Date(Date.UTC(y,m,day,hour,min)).toISOString(),impact:'High',forecast:forecast||'',previous:'',actual:'',cached:true}); };
+  add(firstFriday(y,m),12,30,'USD','Non-Farm Employment Change','180K');
+  add(firstFriday(y,m),12,30,'USD','Unemployment Rate','4.2%');
+  add(13,12,30,'USD','CPI m/m','0.2%');
+  add(12,12,30,'USD','Core CPI m/m','0.3%');
+  add(14,12,30,'USD','PPI m/m','0.2%');
+  add(16,12,30,'USD','Retail Sales m/m','0.3%');
+  add(27,18,0,'USD','FOMC Statement','5.25%');
+  add(27,18,30,'USD','FOMC Press Conference','');
+  add(nthWeekday(y,m,3,2),14,0,'CAD','Overnight Rate','4.25%');
+  add(nthWeekday(y,m,3,2),14,0,'CAD','BoC Press Conference','');
+  add(20,12,30,'CAD','CPI m/m','0.1%');
+  add(nthWeekday(y,m,3,1),3,0,'JPY','BoJ Policy Statement','0.25%');
+  add(nthWeekday(y,m,3,1),6,0,'JPY','BoJ Press Conference','');
+  add(18,23,30,'JPY','National Core CPI y/y','2.5%');
+  add(26,23,50,'JPY','Tokyo Core CPI y/y','2.2%');
+  return ev;
+}
+async function loadLiveFeed(){
+  liveFeedMsg='loading…'; $('newsFeedStatus').textContent='live feed: loading…';
+  try{
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),8000);
+    const r=await fetch('https://nfs.faireconomy.media/ff_calendar_thisweek.json',{signal:ctl.signal});
+    clearTimeout(to);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    liveEvents=j.filter(e=>['USD','CAD','JPY'].includes(e.country) && String(e.impact).toLowerCase()==='high');
+    liveFeedMsg='live';
+    $('newsFeedStatus').textContent='live feed: connected ('+liveEvents.length+' high-impact this week)';
+  }catch(e){
+    liveFeedMsg='cached';
+    $('newsFeedStatus').textContent='live feed unreachable — using cached dataset';
+  }
+  renderNews(); updateBiasCards(); checkTodayEvent();
+}
+function buildMonthSelector(){
+  const sel=$('newsMonth'); const now=new Date();
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  let opts='';
+  for(let y=now.getFullYear()-1;y<=now.getFullYear()+1;y++)
+    for(let m=0;m<12;m++)
+      opts+='<option value="'+y+'-'+m+'"'+(y===now.getFullYear()&&m===now.getMonth()?' selected':'')+'>'+months[m]+' '+y+'</option>';
+  sel.innerHTML=opts;
+  sel.addEventListener('change',()=>{ renderNews(); updateBiasCards(); });
+}
+function monthEvents(){
+  const [y,m]=$('newsMonth').value.split('-').map(Number);
+  let ev=cachedEvents(y,m);
+  /* merge live feed events that fall in this month (not already present) */
+  liveEvents.forEach(le=>{
+    const d=new Date(le.date);
+    if(d.getUTCFullYear()===y && d.getUTCMonth()===m){
+      const key=le.title.slice(0,18)+d.getUTCDate();
+      if(!ev.some(e=>{ const ed=new Date(e.date); return e.title.slice(0,18)===le.title.slice(0,18)&&ed.getUTCDate()===d.getUTCDate(); }))
+        ev.push({...le,cached:false});
+    }
+  });
+  return ev.sort((a,b)=>new Date(a.date)-new Date(b.date));
+}
+let newsCur='ALL';
+seg('newsCurFilter',d=>{ newsCur=d.c; renderNews(); });
+function fmtColombo(iso){ return new Date(iso).toLocaleString('en-GB',{timeZone:NEWS_TZ,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}); }
+function renderNews(){
+  let ev=monthEvents();
+  if(newsCur!=='ALL') ev=ev.filter(e=>e.country===newsCur);
+  const list=$('newsList');
+  if(!ev.length){ list.innerHTML='<div class="alert alert-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><div>No high-impact <b>'+newsCur+'</b> events in this month.</div></div>'; return; }
+  list.innerHTML=ev.map(e=>
+    '<div class="news-card">'+
+      '<span class="nc-time">'+fmtColombo(e.date)+' <span style="color:var(--muted);font-size:9.5px">+05:30</span></span>'+
+      '<span class="nc-cur cur-'+e.country+'">'+e.country+'</span>'+
+      '<span class="nc-name">'+esc(e.title)+(e.cached?' <span class="hint" style="display:inline">· cached</span>':'')+'</span>'+
+      (e.actual?'<span class="nc-forecast">A: <b style="color:#fff">'+esc(e.actual)+'</b></span>':'')+
+      (e.forecast?'<span class="nc-forecast">F: '+esc(e.forecast)+'</span>':'')+
+      '<span class="impact-hi">HIGH</span>'+
+    '</div>').join('');
+}
+function biasFor(cur){
+  const ev=monthEvents().filter(e=>e.country===cur&&e.actual&&e.forecast);
+  let bull=0,bear=0;
+  ev.forEach(e=>{
+    const a=parseFloat(String(e.actual).replace(/[^0-9.\-]/g,'')), f=parseFloat(String(e.forecast).replace(/[^0-9.\-]/g,''));
+    if(!isFinite(a)||!isFinite(f)) return;
+    if(a>f) bull++; else if(a<f) bear++; 
+  });
+  return {bull,bear,total:ev.length};
+}
+function biasLabel({bull,bear,total}){
+  if(!total) return {t:'NEUTRAL',c:'b-neutral',s:'No actual-vs-forecast data in selected month (cached dataset has no actuals).'};
+  if(bull>bear) return {t:'BULLISH',c:'b-bullish',s:bull+' beats vs '+bear+' misses across '+total+' high-impact releases.'};
+  if(bear>bull) return {t:'BEARISH',c:'b-bearish',s:bear+' misses vs '+bull+' beats across '+total+' high-impact releases.'};
+  return {t:'NEUTRAL',c:'b-neutral',s:'Mixed: '+bull+' beats, '+bear+' misses across '+total+' releases.'};
+}
+function updateBiasCards(){
+  ['USD','CAD','JPY'].forEach(c=>{
+    const b=biasLabel(biasFor(c));
+    $('bias'+c).textContent=b.t; $('bias'+c).className='bc-val '+b.c; $('bias'+c+'Sub').textContent=b.s;
+  });
+}
+$('newsRefresh').addEventListener('click',()=>{ liveEvents=[]; loadLiveFeed(); });
+
+/* ============ MODULE 7 : AFTER-NEWS ANALYZER ============ */
+const AN={armed:false,timer:null,tick:null,t0:null};
+let xau={price:null,sim:true};
+async function fetchXAU(){
+  try{
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),6000);
+    const r=await fetch('https://api.gold-api.com/price/XAU',{signal:ctl.signal});
+    clearTimeout(to);
+    if(!r.ok) throw 0;
+    const j=await r.json();
+    xau={price:parseFloat(j.price),sim:false};
+    $('anPriceSrc').textContent='live · gold-api.com · updated '+new Date().toLocaleTimeString();
+  }catch(e){
+    if(xau.price==null) xau={price:2650+(Math.random()*30-15),sim:true};
+    $('anPriceSrc').textContent='SIMULATED feed (live quote unreachable from this browser)';
+  }
+  $('anPrice').textContent='$ '+num(xau.price);
+}
+function bumpSim(){
+  if(!xau.sim) return;
+  xau.price+=(Math.random()-0.5)*0.9;
+  $('anPrice').textContent='$ '+num(xau.price);
+}
+setInterval(bumpSim,2500);
+
+function todayHighImpact(){
+  const now=new Date();
+  return monthEvents().filter(e=>{
+    const d=new Date(e.date);
+    return d.getUTCFullYear()===now.getUTCFullYear() && d.getUTCMonth()===now.getMonth() && d.getUTCDate()===now.getDate();
+  });
+}
+function checkTodayEvent(){
+  const ev=todayHighImpact();
+  const st=$('anStatus'), tx=$('anStatusText');
+  if(!ev.length){
+    st.className='alert alert-amber';
+    tx.innerHTML='<b>NO EVENT.</b> No high-impact USD/CAD/JPY news scheduled today. Analyzer stays armed and will activate automatically on the next news day.';
+    if(!AN.armed){ $('anSignal').textContent='NO EVENT'; $('anSignal').className='sd-main sig-NONE'; $('anSub').textContent='Analyzer idle — it only runs when high-impact news is active today.'; }
+    return null;
+  }
+  const e=ev[0]; const et=new Date(e.date); const now=new Date();
+  st.className='alert alert-green';
+  if(now>=et){
+    tx.innerHTML='<b>EVENT WINDOW OPEN.</b> '+esc(e.title)+' ('+e.country+') fired at '+fmtColombo(e.date)+'. Arm now to snapshot XAU/USD T0 and grade the +5m move.';
+  }else{
+    tx.innerHTML='<b>EVENT SCHEDULED TODAY.</b> '+esc(e.title)+' ('+e.country+') at '+fmtColombo(e.date)+'. Arm to auto-start at release.';
+  }
+  return {e,et};
+}
+function classify(move){
+  if(move>1.5) return {t:'BULLISH · BUY',c:'sig-BULLISH'};
+  if(move<-1.5) return {t:'BEARISH · SELL',c:'sig-BEARISH'};
+  return {t:'CHOP · WATCH',c:'sig-CHOP'};
+}
+function startAnalysis(e){
+  AN.armed=true; AN.t0=xau.price;
+  $('anArm').disabled=true; $('anAbort').disabled=false;
+  $('anT0').textContent='$ '+num(AN.t0);
+  $('anT5').textContent='…'; $('anMove').textContent='…';
+  $('anSignal').textContent='TRACKING'; $('anSignal').className='sd-main sig-CHOP';
+  $('anSub').textContent='T0 snapshot taken at news release. Grading at +5:00…';
+  const usdBias=biasLabel(biasFor('USD')).t;
+  $('anBias').textContent=usdBias;
+  $('anBias').className='ov '+(usdBias==='BULLISH'?'green':usdBias==='BEARISH'?'red':'');
+  clearTimeout(AN.timer);
+  AN.timer=setTimeout(()=>{
+    const t5=xau.price;
+    $('anT5').textContent='$ '+num(t5);
+    const move=t5-AN.t0;
+    $('anMove').textContent=(move>=0?'+':'−')+'$ '+num(Math.abs(move));
+    const r=classify(move);
+    let agree='';
+    if(r.t.startsWith('BULLISH')&&usdBias==='BULLISH') agree=' — aligns with USD bullish bias (Gold often moves with risk-on USD flows)';
+    else if(r.t.startsWith('BEARISH')&&usdBias==='BEARISH') agree=' — aligns with USD bearish bias (weak USD lifts Gold)';
+    else if(!r.t.startsWith('CHOP')&&usdBias!=='NEUTRAL') agree=' — cross-check: conflicts with USD '+usdBias+' bias, treat with caution';
+    $('anSignal').textContent=r.t; $('anSignal').className='sd-main '+r.c;
+    $('anSub').textContent='Move '+((move>=0?'+':'−')+'$ '+num(Math.abs(move)))+' vs $1.50 noise floor.'+agree;
+    AN.armed=false; $('anArm').disabled=false; $('anAbort').disabled=true;
+    copyText('DFX PipLab After-News XAU/USD\nT0: $'+num(AN.t0)+' → +5m: $'+num(t5)+'\nMove: '+(move>=0?'+':'-')+'$'+num(Math.abs(move))+'\nVerdict: '+r.t,'Verdict copied');
+  },5*60*1000);
+  toast('Analyzer armed — T0 = $'+num(AN.t0));
+}
+$('anArm').addEventListener('click',async()=>{
+  await fetchXAU();
+  const hit=checkTodayEvent();
+  if(!hit){ toast('NO EVENT today — analyzer not triggered'); return; }
+  const now=Date.now();
+  if(now>=hit.et.getTime()){ startAnalysis(hit.e); }
+  else{
+    const wait=hit.et.getTime()-now;
+    $('anSub').textContent='Armed — auto-starts at '+fmtColombo(hit.e.date)+' (in '+Math.round(wait/60000)+' min)';
+    AN.timer=setTimeout(()=>startAnalysis(hit.e),wait);
+    AN.armed=true; $('anAbort').disabled=false; $('anArm').disabled=true;
+    toast('Scheduled — starts at news release');
+  }
+});
+$('anAbort').addEventListener('click',()=>{
+  clearTimeout(AN.timer); AN.armed=false;
+  $('anArm').disabled=false; $('anAbort').disabled=true;
+  $('anSignal').textContent='ABORTED'; $('anSignal').className='sd-main sig-NONE';
+  $('anSub').textContent='Analysis aborted by user.'; toast('Analyzer aborted');
+});
+
+/* ============ MODULE 8 : DAILY TRACKER ============ */
+const DT_KEY='dfx_daily_tracker_v1';
+let dtAcct='USD';
+let dtState={entries:[],startBal:1000,maxLoss:4,target:400,days:22,acct:'USD'};
+function dtLoad(){
+  try{ const s=JSON.parse(localStorage.getItem(DT_KEY)); if(s&&Array.isArray(s.entries)) dtState=s; }catch(e){}
+  dtAcct=dtState.acct||'USD';
+  $('dtStartBal').value=dtState.startBal; $('dtMaxLoss').value=dtState.maxLoss;
+  $('dtTarget').value=dtState.target; $('dtDays').value=dtState.days;
+  $('dtAcct').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.a===dtAcct));
+  dtCalc();
+}
+function dtSave(){ try{ localStorage.setItem(DT_KEY,JSON.stringify(dtState)); }catch(e){} }
+seg('dtAcct',d=>{ dtAcct=d.a; dtState.acct=d.a; dtLabels(); dtCalc(); });
+function dtLabels(){
+  const usc=dtAcct==='USC';
+  $('dtBalLabel').textContent=usc?'Starting Balance (USC ¢)':'Starting Balance ($)';
+  $('dtTargetLabel').textContent=usc?'Monthly Target (USC ¢)':'Monthly Target ($)';
+}
+const dtFmt=v=>dtAcct==='USC'? num(v,v>=1e5?0:2)+' USC' : '$ '+num(v);
+const dtUsd=v=>dtAcct==='USC'? v/100 : v;
+function dtCalc(){
+  const target=parseFloat($('dtTarget').value)||0;
+  const days=Math.max(1,parseInt($('dtDays').value)||22);
+  const maxLoss=parseFloat($('dtMaxLoss').value)||4;
+  const startBal=parseFloat($('dtStartBal').value)||0;
+  dtState.target=target; dtState.days=days; dtState.maxLoss=maxLoss; dtState.startBal=startBal; dtState.acct=dtAcct;
+  const ent=dtState.entries;
+  const sum=ent.reduce((a,e)=>a+e.v,0);
+  const daysLeft=Math.max(0,days-ent.length);
+  const remaining=target-sum;
+  const next=daysLeft>0? remaining/daysLeft : 0;
+  $('dtOutTarget').textContent=dtFmt(target)+(dtAcct==='USC'?' ('+usdFmt(dtUsd(target))+')':'');
+  $('dtOutDone').textContent=(sum>=0?'+':'−')+dtFmt(Math.abs(sum));
+  $('dtOutDays').textContent=ent.length+' / '+days+' logged · '+daysLeft+' left';
+  $('dtOutNext').textContent=daysLeft>0? dtFmt(next)+' / day' : 'Month complete';
+  const dailyBase=ent.length>0? ent.reduce((a,e)=>a+Math.abs(e.v),0)/ent.length : 0;
+  const onTrack=sum>=target*(ent.length/days);
+  $('dtOutPace').textContent=ent.length===0?'—': (onTrack?'ON PACE':'BEHIND PACE');
+  $('dtOutPace').className='ov '+(ent.length===0?'':onTrack?'green':'red');
+  const pct=target>0? Math.min(999,Math.max(0,sum/target*100)) : 0;
+  $('dtPct').textContent=num(pct,0)+'%';
+  const bar=$('dtBar'); bar.style.width=Math.min(100,pct)+'%'; bar.classList.toggle('over',pct>=100);
+  const cap=-startBal*maxLoss/100;
+  const breach=ent.some(e=>e.v<=cap);
+  const wrap=$('dtAlertWrap');
+  if(breach){
+    const worst=Math.min(...ent.filter(e=>e.v<=cap).map(e=>e.v));
+    wrap.innerHTML='<div class="alert alert-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l9 5v5c0 5-3.5 8-9 9-5.5-1-9-4-9-9V8z"/><path d="M12 8v4M12 15h.01"/></svg><div><b>RISK GUARD TRIGGERED.</b> A logged loss of '+dtFmt(Math.abs(worst))+' breached the '+num(maxLoss,1)+'% daily max-loss cap ('+dtFmt(Math.abs(cap))+'). Stop trading today and review.</div></div>';
+  } else wrap.innerHTML='';
+  $('dtLog').innerHTML= ent.length? ent.map((e,i)=>
+    '<div class="log-entry"><span class="le-day">Day '+(i+1)+'</span><span style="color:var(--muted);font-size:10.5px">'+esc(e.note||'')+'</span>'+
+    '<span class="le-amt '+(e.v>=0?'pos':'neg')+'" style="color:'+(e.v>=0?'var(--green)':'var(--red)')+'">'+(e.v>=0?'+':'−')+dtFmt(Math.abs(e.v))+'</span></div>').join('')
+    : '<p class="hint">No results logged yet this month.</p>';
+  dtSave();
+}
+['dtStartBal','dtMaxLoss','dtTarget','dtDays'].forEach(id=>$(id).addEventListener('input',dtCalc));
+function dtLog(v){
+  const inp=parseFloat($('dtEntry').value);
+  if(!isFinite(inp)||inp===0){ toast('Enter a non-zero P/L first'); return; }
+  const val=v!=null? Math.abs(v)* (v<0?-1:1) : inp;
+  dtState.entries.push({v:val,note:new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short'})});
+  $('dtEntry').value='';
+  dtCalc();
+  toast((val>=0?'Profit':'Loss')+' logged: '+dtFmt(Math.abs(val)));
+}
+$('dtLogProfit').addEventListener('click',()=>dtLog(1));
+$('dtLogLoss').addEventListener('click',()=>dtLog(-1));
+$('dtUndo').addEventListener('click',()=>{
+  if(!dtState.entries.length) return;
+  const e=dtState.entries.pop(); dtCalc(); toast('Removed last entry ('+(e.v>=0?'+':'−')+dtFmt(Math.abs(e.v))+')');
+});
+$('dtReset').addEventListener('click',()=>{
+  if(!confirm('Reset the month and clear the trade log?')) return;
+  dtState.entries=[]; dtCalc(); toast('Month reset');
+});
+dtLoad();
+
+/* ============ INIT ============ */
+buildMonthSelector();
+loadLiveFeed();
+fetchXAU();
+setInterval(fetchXAU,30000);
+checkTodayEvent();
+setInterval(checkTodayEvent,60000);
+switchTab(1);
+</script>
+</body>
+</html>
